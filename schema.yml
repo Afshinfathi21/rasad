@@ -1,0 +1,749 @@
+openapi: 3.0.3
+info:
+  title: Rasad
+  version: 0.0.0
+paths:
+  /api/ads/:
+    get:
+      operationId: ads_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - ads
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAdArchiveList'
+          description: ''
+  /api/ads/{token}/:
+    get:
+      operationId: ads_retrieve
+      description: Returns the full data of a previously scraped ad.
+      summary: Get a single ad by token
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - ads
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdArchive'
+          description: ''
+        '404':
+          description: Ad with this token not found
+  /api/categories/:
+    get:
+      operationId: categories_list
+      description: Returns the complete list of Divar categories (Persian names &
+        slugs).
+      summary: List all categories
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - categories
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCategoryList'
+          description: ''
+  /api/docs/schema:
+    get:
+      operationId: docs_schema_retrieve
+      description: |-
+        OpenApi3 schema for this API. Format can be selected via content negotiation.
+
+        - YAML: application/vnd.oai.openapi
+        - JSON: application/vnd.oai.openapi+json
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - yaml
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - af
+          - ar
+          - ar-dz
+          - ast
+          - az
+          - be
+          - bg
+          - bn
+          - br
+          - bs
+          - ca
+          - ckb
+          - cs
+          - cy
+          - da
+          - de
+          - dsb
+          - el
+          - en
+          - en-au
+          - en-gb
+          - eo
+          - es
+          - es-ar
+          - es-co
+          - es-mx
+          - es-ni
+          - es-ve
+          - et
+          - eu
+          - fa
+          - fi
+          - fr
+          - fy
+          - ga
+          - gd
+          - gl
+          - he
+          - hi
+          - hr
+          - hsb
+          - ht
+          - hu
+          - hy
+          - ia
+          - id
+          - ig
+          - io
+          - is
+          - it
+          - ja
+          - ka
+          - kab
+          - kk
+          - km
+          - kn
+          - ko
+          - ky
+          - lb
+          - lt
+          - lv
+          - mk
+          - ml
+          - mn
+          - mr
+          - ms
+          - my
+          - nb
+          - ne
+          - nl
+          - nn
+          - os
+          - pa
+          - pl
+          - pt
+          - pt-br
+          - ro
+          - ru
+          - sk
+          - sl
+          - sq
+          - sr
+          - sr-latn
+          - sv
+          - sw
+          - ta
+          - te
+          - tg
+          - th
+          - tk
+          - tr
+          - tt
+          - udm
+          - ug
+          - uk
+          - ur
+          - uz
+          - vi
+          - zh-hans
+          - zh-hant
+      tags:
+      - docs
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/vnd.oai.openapi:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/yaml:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/vnd.oai.openapi+json:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/filters/:
+    get:
+      operationId: filters_retrieve
+      description: Returns the filter panel widgets (multi‑select, number range, toggle,
+        etc.) for the given category and city. The result is cached per combination.
+      summary: Fetch UI filter widgets
+      parameters:
+      - in: query
+        name: category_slug
+        schema:
+          type: string
+        description: Category slug (e.g. "appliance", "apartment-rent")
+        required: true
+      - in: query
+        name: location_id
+        schema:
+          type: string
+        description: Divar city ID (e.g. "1" for Tehran)
+        required: true
+      tags:
+      - filters
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: List of filter widgets (object with 'widget_list' key)
+        '400':
+          description: Missing required parameters
+        '502':
+          description: Failed to fetch from Divar API
+  /api/locations/:
+    get:
+      operationId: locations_list
+      description: Returns the list of Iranian cities available on Divar.
+      summary: List all cities
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - locations
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLocationList'
+          description: ''
+  /api/search/:
+    post:
+      operationId: search_create
+      description: Creates a new Celery scraping task for the given category + city
+        + filters. Returns a `search_id` that the client must use to open a WebSocket
+        at `/ws/search/<search_id>/` to receive ads in real time.
+      summary: Start a live ad search
+      tags:
+      - search
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchRequest'
+            examples:
+              Example:SearchApartment-rentInTehran:
+                value:
+                  category_slug: apartment-rent
+                  location_id: '1'
+                  filters:
+                    price:
+                      number_range:
+                        minimum: 1000000
+                        maximum: 50000000
+                summary: Apartment rent in Tehran, price 1M-50M Tomans
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SearchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SearchRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+          description: Search started successfully. Connect to the WebSocket for live
+            results.
+        '400':
+          description: Validation error (invalid category slug, missing fields)
+  /api/watches/:
+    get:
+      operationId: watches_list
+      summary: List your saved watches
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - watches
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWatchList'
+          description: ''
+    post:
+      operationId: watches_create
+      description: Set up a periodic check for new ads matching the filter criteria.
+      summary: Create a new watch
+      tags:
+      - watches
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Watch'
+            examples:
+              WatchExample:
+                value:
+                  category: 1
+                  location: 1
+                  price: 1000000-5000000
+                  is_active: true
+                summary: Watch apartment-rent in Tehran
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Watch'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Watch'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Watch'
+          description: ''
+  /api/watches/{id}/:
+    get:
+      operationId: watches_retrieve
+      summary: Get watch details
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - watches
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Watch'
+          description: ''
+    put:
+      operationId: watches_update
+      summary: Fully update a watch
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - watches
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Watch'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Watch'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Watch'
+        required: true
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Watch'
+          description: ''
+    patch:
+      operationId: watches_partial_update
+      summary: Partially update a watch
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - watches
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedWatch'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedWatch'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedWatch'
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Watch'
+          description: ''
+    delete:
+      operationId: watches_destroy
+      summary: Delete a watch
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - watches
+      security:
+      - tokenAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+components:
+  schemas:
+    AdArchive:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 100
+        category:
+          allOf:
+          - $ref: '#/components/schemas/Category'
+          readOnly: true
+        location:
+          allOf:
+          - $ref: '#/components/schemas/Location'
+          readOnly: true
+        data: {}
+        scraped_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category
+      - data
+      - location
+      - scraped_at
+      - token
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 200
+        slug:
+          type: string
+          maxLength: 200
+      required:
+      - id
+      - name
+      - slug
+    Location:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        loc_id:
+          type: string
+          maxLength: 100
+        name:
+          type: string
+          maxLength: 200
+        slug:
+          type: string
+          maxLength: 200
+      required:
+      - id
+      - loc_id
+      - name
+      - slug
+    PaginatedAdArchiveList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdArchive'
+    PaginatedCategoryList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    PaginatedLocationList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Location'
+    PaginatedWatchList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Watch'
+    PatchedWatch:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        user:
+          type: integer
+          readOnly: true
+          nullable: true
+        category:
+          type: integer
+        location:
+          type: integer
+        price:
+          type: string
+          maxLength: 100
+        key_words:
+          type: string
+          maxLength: 500
+        is_active:
+          type: boolean
+        last_checked:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        seen_tokens:
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+    SearchRequest:
+      type: object
+      properties:
+        category_slug:
+          type: string
+        location_id:
+          type: string
+        filters:
+          type: object
+          additionalProperties: {}
+      required:
+      - category_slug
+      - location_id
+    SearchResponse:
+      type: object
+      properties:
+        search_id:
+          type: string
+        message:
+          type: string
+      required:
+      - message
+      - search_id
+    Watch:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        user:
+          type: integer
+          readOnly: true
+          nullable: true
+        category:
+          type: integer
+        location:
+          type: integer
+        price:
+          type: string
+          maxLength: 100
+        key_words:
+          type: string
+          maxLength: 500
+        is_active:
+          type: boolean
+        last_checked:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        seen_tokens:
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category
+      - created_at
+      - id
+      - last_checked
+      - location
+      - seen_tokens
+      - user
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    tokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "Token"
